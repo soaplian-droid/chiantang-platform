@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>千塘門市三班交接平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: #f1f5f9; }
+        .cube { transition: all 0.2s ease-in-out; }
+        .cube:hover { transform: translateY(-3px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); }
+        .modal-enter { animation: modalFadeIn 0.3s ease-out forwards; }
+        @keyframes modalFadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="text-slate-800 pb-20">
+
+<!-- 頂部導覽列 -->
+<nav class="bg-slate-800 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+        <h1 class="text-xl font-bold flex items-center tracking-wider">
+            <svg class="w-6 h-6 mr-2 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+            千塘門市三班交接平台
+        </h1>
+        <div class="flex items-center gap-3">
+            <span id="sync-status" class="flex h-3 w-3 relative">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+            </span>
+            <div id="current-date-display" class="font-medium text-emerald-300"></div>
+        </div>
+    </div>
+</nav>
+
+<div class="max-w-6xl mx-auto px-4 py-8 space-y-8">
+
+    <!-- 一. 交班簽到區 -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-emerald-600 p-4 text-white">
+            <h2 class="text-xl font-bold flex items-center">
+                <svg class="w-6 h-6 mr-2 text-emerald-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                一. 交班簽到區
+            </h2>
+        </div>
+        <div class="p-5 lg:p-6">
+            <!-- 前一日資訊 -->
+            <div class="bg-slate-800 text-white rounded-xl p-4 mb-6 shadow-sm">
+                <div class="text-sm text-slate-400 mb-2 font-medium" id="yesterday-date">前一日簽到紀錄載入中...</div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="yesterday-signatures">
+                    <!-- JS 生成 -->
+                </div>
+            </div>
+
+            <!-- 今日簽到 -->
+            <div class="space-y-5" id="today-shifts">
+                <!-- 早班 -->
+                <div class="flex flex-col md:flex-row md:items-center gap-3">
+                    <div class="w-20 font-bold text-amber-600 bg-amber-50 px-3 py-2 rounded-lg text-center border border-amber-200">早班</div>
+                    <div class="flex-1 grid grid-cols-2 md:grid-cols-5 gap-2" id="shift-morning">
+                        <input type="text" placeholder="簽名1" class="border border-slate-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none w-full" onblur="window.handleSign(this, 'morning', 0)">
+                        <input type="text" placeholder="簽名2" class="border border-slate-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none w-full" onblur="window.handleSign(this, 'morning', 1)">
+                        <input type="text" placeholder="簽名3" class="border border-slate-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none w-full" onblur="window.handleSign(this, 'morning', 2)">
+                        <input type="text" placeholder="簽名4" class="border border-slate-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none w-full" onblur="window.handleSign(this, 'morning', 3)">
+                        <input type="text" placeholder="簽名5" class="border border-slate-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none w-full" onblur="window.handleSign(this, 'morning', 4)">
+                    </div>
+                </div>
+                <!-- 晚班 -->
+                <div class="flex flex-col md:flex-row md:items-center gap-3">
+                    <div class="w-20 font-bold text-indigo-600 bg-indigo-50 px-3 py-2 rounded-lg text-center border border-indigo-200">晚班</div>
+                    <div class="flex-1 grid grid-cols-2 md:grid-cols-5 gap-2" id="shift-evening">
+                        <input type="text" placeholder="簽名1" class="border border-slate-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none w-full" onblur="window.handleSign(this, 'evening', 0)">
+                        <input type="text" placeholder="簽名2" class="border border-slate-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none w-full" onblur="window.handleSign(this, 'evening', 1)">
+                        <input type="text" placeholder="簽名3" class="border border-slate-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none w-full" onblur="window.handleSign(this, 'evening', 2)">
+                        <input type="text" placeholder="簽名4" class="border border-slate-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none w-full" onblur="window.handleSign(this, 'evening', 3)">
+                        <input type="text" placeholder="簽名5" class="border border-slate-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none w-full" onblur="window.handleSign(this, 'evening', 4)">
+                    </div>
+                </div>
+                <!-- 夜班 -->
+                <div class="flex flex-col md:flex-row md:items-center gap-3">
+                    <div class="w-20 font-bold text-slate-700 bg-slate-200 px-3 py-2 rounded-lg text-center border border-slate-300">夜班</div>
+                    <div class="flex-1 grid grid-cols-2 md:grid-cols-5 gap-2" id="shift-night">
+                        <input type="text" placeholder="簽名1" class="border border-slate-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none w-full" onblur="window.handleSign(this, 'night', 0)">
+                        <input type="text" placeholder="簽名2" class="border border-slate-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none w-full" onblur="window.handleSign(this, 'night', 1)">
+                        <input type="text" placeholder="簽名3" class="border border-slate-300 rounded px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none w-full" onblur="window.handleSign(this, 'night', 2)">
+                        <div class="hidden md:block"></div><div class="hidden md:block"></div>
+                    </div>
+                </div>
+                <div class="text-xs text-slate-400 mt-2">提示：輸入名字後點擊空白處，資料即自動同步至雲端。</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 二. 公告事項區 -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-rose-500 p-4 text-white flex justify-between items-center">
+            <h2 class="text-xl font-bold flex items-center">
+                <svg class="w-6 h-6 mr-2 text-rose-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path></svg>
+                二. 公告事項區
+            </h2>
+            <span class="text-xs bg-rose-600 px-3 py-1.5 rounded-lg text-rose-50 shadow-sm border border-rose-400/30">內容即時同步</span>
+        </div>
+        <div class="p-0">
+            <textarea id="announcement-text" rows="5" class="w-full p-5 border-0 outline-none resize-none text-slate-700 bg-rose-50/30 focus:bg-rose-50/80 transition-colors text-base leading-relaxed" placeholder="請在此輸入門市重要公告..."></textarea>
+        </div>
+    </section>
+
+    <!-- 三. 他店借物登記 -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-sky-600 p-4 text-white">
+            <h2 class="text-xl font-bold flex items-center">
+                <svg class="w-6 h-6 mr-2 text-sky-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+                三. 他店借物登記
+            </h2>
+        </div>
+        <div class="p-5">
+            <div class="bg-sky-50 rounded-xl p-4 mb-5 border border-sky-100">
+                <form id="add-borrow-form" class="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">日期</label>
+                        <input type="date" id="b-date" required class="w-full border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 bg-white border">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">狀態</label>
+                        <select id="b-type" class="w-full border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 bg-white border">
+                            <option value="借出">借出</option>
+                            <option value="借入">借入</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">登記人</label>
+                        <input type="text" id="b-register" required placeholder="姓名" class="w-full border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 bg-white border">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">門市</label>
+                        <input type="text" id="b-store" required placeholder="如: 桃園店" class="w-full border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 bg-white border">
+                    </div>
+                    <div class="md:col-span-1">
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">品項</label>
+                        <input type="text" id="b-item" required placeholder="借物內容" class="w-full border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 bg-white border">
+                    </div>
+                    <div>
+                        <button type="submit" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-medium py-2 rounded-lg text-sm transition-colors shadow-sm">新增登記</button>
+                    </div>
+                </form>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm whitespace-nowrap">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 font-semibold border-b-2 border-slate-200">
+                            <th class="py-3 px-4 rounded-tl-lg">日期</th>
+                            <th class="py-3 px-4">狀態</th>
+                            <th class="py-3 px-4">登記人</th>
+                            <th class="py-3 px-4">門市</th>
+                            <th class="py-3 px-4">品項</th>
+                            <th class="py-3 px-4 rounded-tr-lg w-48">歸還簽名 (結案)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="borrow-list" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- 四. 行銷登記區 -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-purple-600 p-4 text-white">
+            <h2 class="text-xl font-bold flex items-center">
+                <svg class="w-6 h-6 mr-2 text-purple-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"></path></svg>
+                四. 行銷登記區
+            </h2>
+        </div>
+        <div class="p-5">
+            <div class="bg-purple-50 rounded-xl p-4 mb-5 border border-purple-100">
+                <form id="add-mkt-form" class="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">登記人</label>
+                        <input type="text" id="m-register" required placeholder="姓名" class="w-full border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 bg-white border">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">商品 & 數量</label>
+                        <input type="text" id="m-item" required placeholder="例如：咖啡 5 杯" class="w-full border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 bg-white border">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">付款狀態</label>
+                        <select id="m-pay" class="w-full border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 bg-white border">
+                            <option value="未付款">未付款</option>
+                            <option value="已付款">已付款</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1">備註</label>
+                        <input type="text" id="m-note" placeholder="選填" class="w-full border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 bg-white border">
+                    </div>
+                    <div>
+                        <button type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-medium py-2 rounded-lg text-sm transition-colors shadow-sm">新增紀錄</button>
+                    </div>
+                </form>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm whitespace-nowrap">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 font-semibold border-b-2 border-slate-200">
+                            <th class="py-3 px-4 rounded-tl-lg w-24">登記人</th>
+                            <th class="py-3 px-4">商品 & 數量</th>
+                            <th class="py-3 px-4 w-24">付款狀態</th>
+                            <th class="py-3 px-4">備註</th>
+                            <th class="py-3 px-4 rounded-tr-lg w-48">取貨結案簽名</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mkt-list" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- 五. 團購商品筆記本 -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-amber-500 p-4 text-white">
+            <h2 class="text-xl font-bold flex items-center">
+                <svg class="w-6 h-6 mr-2 text-amber-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                五. 團購商品筆記本
+            </h2>
+        </div>
+        <div class="p-5 bg-slate-50/50">
+            <div id="notebooks-grid" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+        </div>
+    </section>
+
+    <!-- 六. 臨時交接事項 -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-slate-700 p-4 text-white">
+            <h2 class="text-xl font-bold flex items-center">
+                <svg class="w-6 h-6 mr-2 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                六. 臨時交接事項
+            </h2>
+        </div>
+        <div class="p-5">
+            <form id="add-handover-form" class="flex flex-col md:flex-row gap-3 mb-5">
+                <div class="w-full md:w-32">
+                    <input type="text" id="ho-register" required placeholder="登記人" class="w-full border-slate-300 rounded-lg px-3 py-2 border outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-500 text-sm bg-slate-50">
+                </div>
+                <div class="flex-1">
+                    <input type="text" id="ho-task" required placeholder="交接事項說明 (可輸入較長內容)" class="w-full border-slate-300 rounded-lg px-3 py-2 border outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-500 text-sm bg-slate-50">
+                </div>
+                <button type="submit" class="bg-slate-700 hover:bg-slate-800 text-white px-5 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm whitespace-nowrap">新增交接</button>
+            </form>
+            <div class="space-y-3" id="handover-list"></div>
+        </div>
+    </section>
+
+</div>
+
+<!-- 彈出視窗區 -->
+<!-- 1. 新增筆記本 Modal -->
+<div id="add-notebook-modal" class="hidden fixed inset-0 bg-slate-900/60 z-[60] flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md modal-enter">
+        <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-amber-50 rounded-t-2xl">
+            <h3 class="font-bold text-amber-800 text-lg">新開團購筆記本</h3>
+            <button onclick="document.getElementById('add-notebook-modal').classList.add('hidden')" class="text-amber-500 hover:text-amber-700 p-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <form id="new-notebook-form" class="p-5 space-y-4">
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">筆記本名稱</label>
+                <input type="text" id="new-nb-name" required class="w-full border-slate-300 rounded-lg px-3 py-2 border outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">備註說明</label>
+                <input type="text" id="new-nb-note" class="w-full border-slate-300 rounded-lg px-3 py-2 border outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
+            </div>
+            <div class="pt-2 flex justify-end gap-3">
+                <button type="button" onclick="document.getElementById('add-notebook-modal').classList.add('hidden')" class="px-4 py-2 text-slate-500 hover:bg-slate-100 rounded-lg text-sm transition-colors">取消</button>
+                <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">建立</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 2. 筆記本詳細內容 Modal -->
+<div id="notebook-modal" class="hidden fixed inset-0 bg-slate-900/60 z-[50] flex items-center justify-center p-2 sm:p-6 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[95vh] flex flex-col modal-enter">
+        <div class="p-4 sm:p-6 border-b border-slate-100 flex justify-between items-start bg-amber-50/50 rounded-t-2xl">
+            <div>
+                <h2 id="nb-modal-title" class="text-2xl font-bold text-slate-800">載入中...</h2>
+                <p id="nb-modal-desc" class="text-slate-500 mt-1 text-sm"></p>
+            </div>
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="window.requestDeleteNotebook()" class="text-red-600 hover:text-white hover:bg-red-500 bg-red-50 px-3 py-1.5 rounded-lg text-sm font-bold transition-colors flex items-center border border-red-200">
+                    <svg class="w-4 h-4 mr-1 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    刪除整本
+                </button>
+                <button onclick="window.closeNotebook()" class="text-slate-400 hover:text-slate-600 bg-white hover:bg-slate-100 p-1.5 rounded-full transition-colors border border-slate-200">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+        </div>
+        
+        <div class="p-4 sm:p-6 overflow-y-auto flex-1 bg-white">
+            <form id="add-entry-form" class="bg-amber-50/50 p-4 rounded-xl border border-amber-100 mb-5 flex flex-col md:flex-row gap-3 items-end">
+                <div class="flex-1 min-w-[120px]">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">顧客</label>
+                    <input type="text" id="ne-customer" required class="w-full border-slate-300 rounded-lg px-3 py-2 text-sm border outline-none focus:border-amber-500">
+                </div>
+                <div class="w-24">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">數量</label>
+                    <input type="number" id="ne-qty" required min="1" class="w-full border-slate-300 rounded-lg px-3 py-2 text-sm border outline-none focus:border-amber-500">
+                </div>
+                <div class="w-28">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">付款</label>
+                    <select id="ne-pay" class="w-full border-slate-300 rounded-lg px-3 py-2 text-sm border outline-none focus:border-amber-500">
+                        <option value="未付款">未付款</option>
+                        <option value="已付款">已付款</option>
+                    </select>
+                </div>
+                <div class="w-28">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">取貨</label>
+                    <select id="ne-pickup" class="w-full border-slate-300 rounded-lg px-3 py-2 text-sm border outline-none focus:border-amber-500">
+                        <option value="未取">未取</option>
+                        <option value="已取">已取</option>
+                    </select>
+                </div>
+                <div class="flex-1 min-w-[120px]">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">結案人</label>
+                    <input type="text" id="ne-closer" class="w-full border-slate-300 rounded-lg px-3 py-2 text-sm border outline-none focus:border-amber-500" placeholder="(輸入姓名)">
+                </div>
+                <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors w-full md:w-auto h-[38px]">新增一筆</button>
+            </form>
+            
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left text-sm whitespace-nowrap">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                            <th class="py-3 px-4 w-12 text-center">#</th>
+                            <th class="py-3 px-4">顧客</th>
+                            <th class="py-3 px-4 text-center">數量</th>
+                            <th class="py-3 px-4">付款狀態</th>
+                            <th class="py-3 px-4">取貨狀態</th>
+                            <th class="py-3 px-4">結案人</th>
+                            <th class="py-3 px-4 text-center">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="notebook-entries" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 3. 自訂確認對話框 (Confirm) -->
+<div id="confirm-modal" class="hidden fixed inset-0 bg-slate-900/60 z-[100] flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm modal-enter overflow-hidden">
+        <div class="p-5 text-center">
+            <div class="w-12 h-12 rounded-full bg-red-100 text-red-500 mx-auto flex items-center justify-center mb-4">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800 mb-2">確認刪除</h3>
+            <p id="confirm-msg" class="text-slate-500 text-sm">確定要刪除這筆資料嗎？</p>
+        </div>
+        <div class="bg-slate-50 px-5 py-3 flex justify-end gap-3 border-t border-slate-100">
+            <button id="confirm-cancel" class="px-4 py-2 text-slate-600 hover:bg-slate-200 rounded-lg text-sm font-medium transition-colors">取消</button>
+            <button id="confirm-ok" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">確認刪除</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast 提示 -->
+<div id="toast" class="fixed bottom-5 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white px-6 py-3 rounded-full shadow-lg transition-all duration-300 opacity-0 translate-y-10 pointer-events-none z-[110]">
+    操作成功
+</div>
+
+<!-- 載入 Firebase 模組化 SDK (雲端版) -->
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // 您提供的 Firebase 金鑰
+    const firebaseConfig = {
+        apiKey: "AIzaSyDiXQEAShImWMFwQntUCUw3KbYnd1gJNLY",
+        authDomain: "chiantang-platform.firebaseapp.com",
+        projectId: "chiantang-platform",
+        storageBucket: "chiantang-platform.firebasestorage.app",
+        messagingSenderId: "663908075841",
+        appId: "1:663908075841:web:16c797390e493375eb79c0"
+    };
+
+    // 初始化 Firebase 與 Firestore
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const docRef = doc(db, "platforms", "chiantang_store_data"); // 所有資料統一存在這個雲端文件
+
+    const MS_PER_DAY = 24 * 60 * 60 * 1000;
+    
+    // 預設狀態 (若雲端沒資料時的起點)
+    let state = {
+        lastUpdateDate: '',
+        yesterdaySignatures: { morning: [], evening: [], night: [] },
+        todaySignatures: { morning: ['','','','',''], evening: ['','','','',''], night: ['','',''] },
+        announcement: '',
+        borrows: [],
+        marketing: [],
+        notebooks: [],
+        tempTasks: []
+    };
+
+    let currentOpenNotebookId = null;
+    window.isEditingList = false; // 防止即時更新中斷使用者正在打字的狀態
+
+    // === 核心工具 ===
+    const generateId = () => Math.random().toString(36).substr(2, 9);
+    
+    const getTimeString = () => {
+        const d = new Date();
+        return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    };
+
+    const cleanName = (str) => str.replace(/\s*\(\d{2}:\d{2}\)$/, '').trim();
+
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.innerText = msg;
+        toast.style.opacity = '1';
+        toast.style.transform = 'translate(-50%, 0)';
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translate(-50%, 10px)';
+        }, 2500);
+    }
+
+    let confirmCallback = null;
+    window.openConfirm = function(msg, callback) {
+        document.getElementById('confirm-msg').innerText = msg;
+        document.getElementById('confirm-modal').classList.remove('hidden');
+        confirmCallback = callback;
+    }
+    
+    document.getElementById('confirm-cancel').addEventListener('click', () => {
+        document.getElementById('confirm-modal').classList.add('hidden');
+        confirmCallback = null;
+    });
+    
+    document.getElementById('confirm-ok').addEventListener('click', () => {
+        document.getElementById('confirm-modal').classList.add('hidden');
+        if (confirmCallback) confirmCallback();
+        confirmCallback = null;
+    });
+
+    // 將資料同步至 Firebase 雲端
+    async function saveData() {
+        try {
+            await setDoc(docRef, state);
+        } catch (e) {
+            console.error("雲端儲存失敗: ", e);
+            showToast('雲端同步發生錯誤！');
+        }
+    }
+
+    // 檢查並清理過期資料 (僅過濾，需要存檔時再存)
+    function checkAndCleanData() {
+        const now = Date.now();
+        const todayStr = new Date().toLocaleDateString('zh-TW');
+        let needsSave = false;
+
+        if (state.lastUpdateDate && state.lastUpdateDate !== todayStr) {
+            state.yesterdaySignatures = JSON.parse(JSON.stringify(state.todaySignatures));
+            state.todaySignatures = { morning: ['','','','',''], evening: ['','','','',''], night: ['','',''] };
+            state.lastUpdateDate = todayStr;
+            needsSave = true;
+        } else if (!state.lastUpdateDate) {
+            state.lastUpdateDate = todayStr;
+            needsSave = true;
+        }
+
+        // 過期清理 (天數)
+        const bLen = state.borrows?.length || 0;
+        state.borrows = (state.borrows || []).filter(item => !item.returnTime || (now - item.returnTime) <= (5 * MS_PER_DAY));
+        if(bLen !== state.borrows.length) needsSave = true;
+
+        const mLen = state.marketing?.length || 0;
+        state.marketing = (state.marketing || []).filter(item => !item.returnTime || (now - item.returnTime) <= (3 * MS_PER_DAY));
+        if(mLen !== state.marketing.length) needsSave = true;
+
+        const tLen = state.tempTasks?.length || 0;
+        state.tempTasks = (state.tempTasks || []).filter(item => !item.closeTime || (now - item.closeTime) <= (5 * MS_PER_DAY));
+        if(tLen !== state.tempTasks.length) needsSave = true;
+
+        if(needsSave) saveData();
+    }
+
+    // === 渲染介面 (使用 window 掛載以供 HTML 呼叫) ===
+    window.renderSignatures = function() {
+        document.getElementById('current-date-display').innerText = state.lastUpdateDate || new Date().toLocaleDateString('zh-TW');
+        const renderShiftNames = (arr) => {
+            const valid = (arr||[]).filter(n => cleanName(n) !== '');
+            return valid.length > 0 ? valid.map(n => cleanName(n)).join(', ') : '無紀錄';
+        };
+        document.getElementById('yesterday-signatures').innerHTML = `
+            <div class="bg-slate-700/50 p-2 rounded px-3"><span class="text-amber-400 font-bold mr-2">早班</span> ${renderShiftNames(state.yesterdaySignatures?.morning)}</div>
+            <div class="bg-slate-700/50 p-2 rounded px-3"><span class="text-indigo-400 font-bold mr-2">晚班</span> ${renderShiftNames(state.yesterdaySignatures?.evening)}</div>
+            <div class="bg-slate-700/50 p-2 rounded px-3"><span class="text-slate-300 font-bold mr-2">夜班</span> ${renderShiftNames(state.yesterdaySignatures?.night)}</div>
+        `;
+
+        ['morning', 'evening', 'night'].forEach(shift => {
+            const container = document.getElementById(`shift-${shift}`);
+            const inputs = container.querySelectorAll('input');
+            inputs.forEach((input, idx) => {
+                // 若使用者正在打這個欄位，不要強行覆蓋導致游標亂跳
+                if (document.activeElement !== input) {
+                    input.value = state.todaySignatures?.[shift]?.[idx] || '';
+                }
+            });
+        });
+    };
+
+    window.handleSign = function(input, shift, index) {
+        let val = input.value.trim();
+        if (val && !val.includes('(')) {
+            val = `${val} (${getTimeString()})`;
+            input.value = val;
+        }
+        if(!state.todaySignatures[shift]) state.todaySignatures[shift] = [];
+        state.todaySignatures[shift][index] = val;
+        saveData();
+    };
+
+    // 公告區
+    const ta = document.getElementById('announcement-text');
+    ta.addEventListener('input', (e) => {
+        state.announcement = e.target.value;
+        saveData();
+    });
+    window.renderAnnouncement = function() {
+        if (document.activeElement !== ta) {
+            ta.value = state.announcement || '';
+        }
+    };
+
+    // 借物登記
+    window.renderBorrows = function() {
+        const tbody = document.getElementById('borrow-list');
+        tbody.innerHTML = '';
+        if(!state.borrows || state.borrows.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center py-6 text-slate-400">目前無借物紀錄</td></tr>';
+            return;
+        }
+        state.borrows.forEach(item => {
+            const rowClass = item.returnTime ? 'bg-slate-50 opacity-60' : '';
+            const statusBadge = item.type === '借出' ? '<span class="px-2 py-1 bg-red-100 text-red-700 rounded text-xs font-bold">借出</span>' : '<span class="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-bold">借入</span>';
+            const returnInput = item.returnTime 
+                ? `<span class="text-slate-500 font-medium">${item.returnName}</span>` 
+                : `<input type="text" placeholder="輸入姓名結案" onfocus="window.isEditingList = true" onblur="window.isEditingList = false; window.handleBorrowReturn('${item.id}', this)" class="border border-slate-300 rounded px-2 py-1 text-sm outline-none w-full focus:border-sky-500">`;
+            tbody.innerHTML += `
+                <tr class="${rowClass}">
+                    <td class="py-3 px-4">${item.date}</td>
+                    <td class="py-3 px-4">${statusBadge}</td>
+                    <td class="py-3 px-4 font-medium">${item.register}</td>
+                    <td class="py-3 px-4 text-sky-700 font-medium">${item.store}</td>
+                    <td class="py-3 px-4">${item.item}</td>
+                    <td class="py-3 px-4">${returnInput}</td>
+                </tr>
+            `;
+        });
+    };
+
+    window.handleBorrowReturn = function(id, inputElem) {
+        const val = inputElem.value.trim();
+        if (!val) return;
+        const target = state.borrows.find(i => i.id === id);
+        if (target) {
+            target.returnName = `${val} (${getTimeString()})`;
+            target.returnTime = Date.now();
+            saveData();
+            showToast('歸還結案成功');
+        }
+    };
+
+    document.getElementById('add-borrow-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.borrows.unshift({
+            id: generateId(),
+            date: document.getElementById('b-date').value,
+            type: document.getElementById('b-type').value,
+            register: document.getElementById('b-register').value.trim(),
+            store: document.getElementById('b-store').value.trim(),
+            item: document.getElementById('b-item').value.trim(),
+            returnTime: null, returnName: ''
+        });
+        saveData();
+        e.target.reset();
+        showToast('借物紀錄新增成功');
+    });
+
+    // 行銷登記
+    window.renderMarketing = function() {
+        const tbody = document.getElementById('mkt-list');
+        tbody.innerHTML = '';
+        if(!state.marketing || state.marketing.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center py-6 text-slate-400">目前無行銷紀錄</td></tr>';
+            return;
+        }
+        state.marketing.forEach(item => {
+            const rowClass = item.returnTime ? 'bg-slate-50 opacity-60' : '';
+            const payClass = item.pay === '已付款' ? 'text-emerald-600 font-bold' : 'text-red-500 font-bold';
+            const returnInput = item.returnTime 
+                ? `<span class="text-slate-500 font-medium">${item.returnName}</span>` 
+                : `<input type="text" placeholder="輸入姓名結案" onfocus="window.isEditingList = true" onblur="window.isEditingList = false; window.handleMktReturn('${item.id}', this)" class="border border-slate-300 rounded px-2 py-1 text-sm outline-none w-full focus:border-purple-500">`;
+            tbody.innerHTML += `
+                <tr class="${rowClass}">
+                    <td class="py-3 px-4 font-medium">${item.register}</td>
+                    <td class="py-3 px-4">${item.item}</td>
+                    <td class="py-3 px-4 ${payClass}">${item.pay}</td>
+                    <td class="py-3 px-4 text-slate-500">${item.note}</td>
+                    <td class="py-3 px-4">${returnInput}</td>
+                </tr>
+            `;
+        });
+    };
+
+    window.handleMktReturn = function(id, inputElem) {
+        const val = inputElem.value.trim();
+        if (!val) return;
+        const target = state.marketing.find(i => i.id === id);
+        if (target) {
+            target.returnName = `${val} (${getTimeString()})`;
+            target.returnTime = Date.now();
+            saveData();
+            showToast('取貨結案成功');
+        }
+    };
+
+    document.getElementById('add-mkt-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.marketing.unshift({
+            id: generateId(),
+            register: document.getElementById('m-register').value.trim(),
+            item: document.getElementById('m-item').value.trim(),
+            pay: document.getElementById('m-pay').value,
+            note: document.getElementById('m-note').value.trim(),
+            returnTime: null, returnName: ''
+        });
+        saveData();
+        e.target.reset();
+        showToast('行銷紀錄新增成功');
+    });
+
+    // 筆記本
+    window.renderNotebookCubes = function() {
+        const grid = document.getElementById('notebooks-grid');
+        grid.innerHTML = `
+            <div onclick="document.getElementById('add-notebook-modal').classList.remove('hidden')" class="cube bg-white border-2 border-dashed border-amber-300 rounded-xl flex flex-col items-center justify-center p-6 cursor-pointer hover:bg-amber-50 h-32 text-amber-500">
+                <svg class="w-8 h-8 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                <span class="font-bold text-sm">新開筆記本</span>
+            </div>
+        `;
+        (state.notebooks || []).forEach(nb => {
+            const count = nb.entries.length;
+            const openCount = nb.entries.filter(e => !e.closer).length;
+            grid.innerHTML += `
+                <div onclick="window.openNotebook('${nb.id}')" class="cube bg-white border border-slate-200 rounded-xl p-4 cursor-pointer hover:border-amber-400 flex flex-col h-32 relative shadow-sm">
+                    <div class="font-bold text-slate-800 line-clamp-1 flex-1">${nb.name}</div>
+                    <div class="text-xs text-slate-500 line-clamp-2 mb-2 h-8">${nb.note || '無備註'}</div>
+                    <div class="flex justify-between items-end border-t border-slate-100 pt-2">
+                        <span class="text-xs text-slate-400">總筆數: ${count}</span>
+                        ${openCount > 0 ? `<span class="bg-red-100 text-red-600 text-[10px] font-bold px-2 py-0.5 rounded-full">未結案: ${openCount}</span>` : `<span class="bg-emerald-100 text-emerald-600 text-[10px] font-bold px-2 py-0.5 rounded-full">已全數結案</span>`}
+                    </div>
+                </div>
+            `;
+        });
+    };
+
+    document.getElementById('new-notebook-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.notebooks.push({
+            id: generateId(),
+            name: document.getElementById('new-nb-name').value.trim(),
+            note: document.getElementById('new-nb-note').value.trim(),
+            entries: []
+        });
+        saveData();
+        document.getElementById('add-notebook-modal').classList.add('hidden');
+        e.target.reset();
+        showToast('筆記本建立成功');
+    });
+
+    window.openNotebook = function(id) {
+        currentOpenNotebookId = id;
+        const nb = state.notebooks.find(n => n.id === id);
+        if(!nb) return;
+        document.getElementById('nb-modal-title').innerText = nb.name;
+        document.getElementById('nb-modal-desc').innerText = nb.note || '無備註說明';
+        window.renderNotebookEntries();
+        document.getElementById('notebook-modal').classList.remove('hidden');
+    };
+
+    window.closeNotebook = function() {
+        document.getElementById('notebook-modal').classList.add('hidden');
+        currentOpenNotebookId = null;
+        window.renderNotebookCubes();
+    };
+
+    window.requestDeleteNotebook = function() {
+        window.openConfirm('確定要刪除整本筆記本嗎？', () => {
+            state.notebooks = state.notebooks.filter(n => n.id !== currentOpenNotebookId);
+            saveData();
+            window.closeNotebook();
+            showToast('筆記本已刪除');
+        });
+    };
+
+    document.getElementById('add-entry-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nb = state.notebooks.find(n => n.id === currentOpenNotebookId);
+        if(!nb) return;
+        nb.entries.push({
+            id: generateId(),
+            customer: document.getElementById('ne-customer').value.trim(),
+            qty: document.getElementById('ne-qty').value,
+            pay: document.getElementById('ne-pay').value,
+            pickup: document.getElementById('ne-pickup').value,
+            closer: document.getElementById('ne-closer').value.trim()
+        });
+        saveData();
+        e.target.reset();
+        showToast('新增一筆顧客資料');
+    });
+
+    window.renderNotebookEntries = function() {
+        const tbody = document.getElementById('notebook-entries');
+        const nb = state.notebooks.find(n => n.id === currentOpenNotebookId);
+        tbody.innerHTML = '';
+        if(!nb || !nb.entries || nb.entries.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-slate-400">目前沒有資料，請在上方新增</td></tr>';
+            return;
+        }
+        nb.entries.forEach((entry, idx) => {
+            const isClosed = entry.closer !== '';
+            const rowClass = isClosed ? 'bg-slate-50 opacity-70' : '';
+            tbody.innerHTML += `
+                <tr class="${rowClass}">
+                    <td class="py-2 px-4 text-center text-slate-400">${idx + 1}</td>
+                    <td class="py-2 px-4 font-medium">${entry.customer}</td>
+                    <td class="py-2 px-4 text-center">${entry.qty}</td>
+                    <td class="py-2 px-4">
+                        <select onchange="window.updateEntry('${entry.id}', 'pay', this.value)" class="border-0 bg-transparent font-bold ${entry.pay==='已付款'?'text-emerald-600':'text-red-500'} outline-none cursor-pointer">
+                            <option value="未付款" ${entry.pay==='未付款'?'selected':''}>未付款</option>
+                            <option value="已付款" ${entry.pay==='已付款'?'selected':''}>已付款</option>
+                        </select>
+                    </td>
+                    <td class="py-2 px-4">
+                        <select onchange="window.updateEntry('${entry.id}', 'pickup', this.value)" class="border-0 bg-transparent font-bold ${entry.pickup==='已取'?'text-blue-600':'text-amber-600'} outline-none cursor-pointer">
+                            <option value="未取" ${entry.pickup==='未取'?'selected':''}>未取</option>
+                            <option value="已取" ${entry.pickup==='已取'?'selected':''}>已取</option>
+                        </select>
+                    </td>
+                    <td class="py-2 px-4 w-32">
+                        <input type="text" value="${entry.closer}" onfocus="window.isEditingList = true" onblur="window.isEditingList = false; window.updateEntry('${entry.id}', 'closer', this.value)" placeholder="輸入結案人" class="w-full bg-transparent border-b border-slate-300 focus:border-amber-500 px-1 py-1 text-sm outline-none">
+                    </td>
+                    <td class="py-2 px-4 text-center">
+                        <button onclick="window.deleteEntry('${entry.id}')" class="text-slate-300 hover:text-red-500 transition-colors p-1" title="刪除此筆">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        });
+    };
+
+    window.updateEntry = function(entryId, field, value) {
+        const nb = state.notebooks.find(n => n.id === currentOpenNotebookId);
+        if(!nb) return;
+        const entry = nb.entries.find(e => e.id === entryId);
+        if(entry) {
+            entry[field] = value.trim();
+            saveData();
+        }
+    };
+
+    window.deleteEntry = function(entryId) {
+        window.openConfirm('確定要刪除這筆顧客資料嗎？', () => {
+            const nb = state.notebooks.find(n => n.id === currentOpenNotebookId);
+            if(nb) {
+                nb.entries = nb.entries.filter(e => e.id !== entryId);
+                saveData();
+                showToast('已刪除資料');
+            }
+        });
+    };
+
+    // 臨時交接
+    window.renderHandovers = function() {
+        const list = document.getElementById('handover-list');
+        list.innerHTML = '';
+        if(!state.tempTasks || state.tempTasks.length === 0) {
+            list.innerHTML = '<div class="text-center py-4 text-slate-400 bg-slate-50 rounded-lg border border-slate-100">目前無臨時交接事項</div>';
+            return;
+        }
+        state.tempTasks.forEach(task => {
+            const isClosed = !!task.closeTime;
+            const bgClass = isClosed ? 'bg-slate-100 opacity-60' : 'bg-white border-slate-200';
+            const inputHtml = isClosed 
+                ? `<span class="text-emerald-600 font-bold flex items-center"><svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>${task.closerName}</span>`
+                : `<input type="text" placeholder="完成人結案" onfocus="window.isEditingList = true" onblur="window.isEditingList = false; window.handleHandoverComplete('${task.id}', this)" class="border border-slate-300 rounded px-3 py-1.5 text-sm outline-none focus:border-slate-500 w-32">`;
+            list.innerHTML += `
+                <div class="flex flex-col md:flex-row md:items-center p-3 rounded-lg border ${bgClass} gap-3 shadow-sm">
+                    <div class="w-full md:w-24 text-sm text-slate-500 font-bold shrink-0">${task.register}</div>
+                    <div class="flex-1 text-slate-700">${task.task}</div>
+                    <div class="shrink-0 flex items-center justify-end">
+                        ${inputHtml}
+                    </div>
+                </div>
+            `;
+        });
+    };
+
+    window.handleHandoverComplete = function(id, inputElem) {
+        const val = inputElem.value.trim();
+        if (!val) return;
+        const target = state.tempTasks.find(i => i.id === id);
+        if (target) {
+            target.closerName = `${val} (${getTimeString()})`;
+            target.closeTime = Date.now();
+            saveData();
+            showToast('交接事項結案');
+        }
+    };
+
+    document.getElementById('add-handover-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.tempTasks.unshift({
+            id: generateId(),
+            register: document.getElementById('ho-register').value.trim(),
+            task: document.getElementById('ho-task').value.trim(),
+            closeTime: null, closerName: ''
+        });
+        saveData();
+        e.target.reset();
+        showToast('新增交接事項');
+    });
+
+    // === Firebase 即時監聽與啟動 (Real-time Sync) ===
+    onSnapshot(docRef, (docSnap) => {
+        if (docSnap.exists()) {
+            state = { ...state, ...docSnap.data() };
+        } else {
+            // 第一次啟動雲端時，將預設空資料寫入
+            saveData();
+        }
+
+        // 檢查跨日與過期
+        checkAndCleanData();
+
+        // 畫面重繪 (如果使用者不在打字才更新列表，避免干擾)
+        window.renderSignatures();
+        window.renderAnnouncement();
+        window.renderNotebookCubes();
+        
+        if (!window.isEditingList) {
+            window.renderBorrows();
+            window.renderMarketing();
+            window.renderHandovers();
+            if (currentOpenNotebookId) {
+                window.renderNotebookEntries();
+            }
+        }
+    });
+
+</script>
+</body>
+</html>
